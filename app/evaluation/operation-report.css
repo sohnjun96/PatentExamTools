@@ -5,6 +5,11 @@
   margin:14mm;
 }
 
+@page operation-report-wide {
+  size:A4 landscape;
+  margin:12mm 10mm;
+}
+
 @media print {
   body:has(.adm-operation-report) {
     page:operation-report;
@@ -72,6 +77,7 @@
   .adm-report-definitions dd { margin:0; }
   .adm-operation-report .adm-report-definitions small { color:#485463; font-size:9.5pt; }
   .adm-report-case-section { break-before:page; }
+  .adm-report-case-section:has(.adm-report-details-wide) { page:operation-report-wide; }
   .adm-operation-report .adm-report-case-section h2 { margin:0 0 5mm; }
 
   .adm-operation-report table {
@@ -113,10 +119,16 @@
   /* Preserve the larger type when a longer method list needs closer rows on A4. */
   .adm-operation-report:has(.adm-score-bands tbody tr:nth-child(6)) { --adm-summary-cell-padding:0.6mm; }
   .adm-operation-report:has(.adm-score-bands tbody tr:nth-child(6)) .adm-score-panel { margin-top:6mm; }
+  .adm-operation-report:has(.adm-score-bands tbody tr:nth-child(9)) {
+    --adm-summary-cell-padding:0.2mm;
+    & .adm-report-header { padding-bottom:3mm; }
+    & .adm-report-metrics { grid-template-columns:1fr 1fr 4fr; }
+    & .adm-report-metrics dd { line-height:1.2; }
+    & .adm-summary-panel table tr > :is(th,td) { line-height:1.12; }
+  }
   .adm-operation-report .adm-score-bands :is(small, thead span) { color:#485463; font-size:10pt; }
   .adm-operation-report .adm-report-details small { color:#485463; font-size:8pt; }
   .adm-operation-report .adm-report-details { table-layout:fixed; text-align:center; font-size:9pt; }
-  .adm-report-details + .adm-report-details { margin-top:7mm; }
   .adm-report-details .adm-report-examiner-col { width:13%; }
   .adm-report-details .adm-report-case-col { width:19%; }
   .adm-report-details tbody { break-inside:avoid; }
@@ -126,6 +138,13 @@
     text-align:center;
     word-break:normal;
   }
+  .adm-operation-report .adm-report-details-wide {
+    font-size:clamp(6.5pt,calc(11pt - 0.4pt * var(--adm-report-ai-count)),9pt);
+  }
+  .adm-report-details-wide .adm-report-examiner-col { width:24mm; }
+  .adm-report-details-wide .adm-report-case-col { width:32mm; }
+  .adm-operation-report .adm-report-details-wide tr > :is(th,td) { padding-inline:0.5mm; }
+  .adm-operation-report .adm-report-details-wide small { font-size:0.9em; }
   .adm-report-details thead th { background:#eff2f5; }
   .adm-report-details .adm-report-rank-label { display:block; font-size:7.5pt; font-weight:700; }
   .adm-report-details :is(.adm-rank-first,.adm-rank-last,.adm-rank-both) {

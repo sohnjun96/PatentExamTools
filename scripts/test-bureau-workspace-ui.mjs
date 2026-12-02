@@ -1289,13 +1289,26 @@ assert.deepEqual(reportHeaders, [
   Array.from({ length: 3 }, () => [['인용여부', 1, 1], ['평균점수', 1, 1]]).flat(),
 ]);
 const additionalAi = structuredClone(reportDetails.props.statistics);
+// A configured AI without published documents in the selected scope adds no column.
+additionalAi.methods.push({ ...additionalAi.methods.find(method => method.kind === 'ai'), id: 'sample-unused', name: '미사용 AI', documents: 0 });
 for (const [index, name] of ['샘플 AI 3', '샘플 AI 4'].entries()) {
   const id = `sample-ai-${index + 3}`;
   additionalAi.methods.push({ ...additionalAi.methods.find(method => method.kind === 'ai'), id, name, documents: 1 });
   additionalAi.rows.push({ ...additionalAi.rows[0], methodId: id, baseMethodId: id, methodName: name, cited: 'O', score: index });
+  Object.assign(additionalAi.cases[0], domain.documentEvaluationTotals(additionalAi.rows));
+  const report = OperationReportDetailTable({ statistics: additionalAi });
+  const tables = reportNodes(report, 'table');
+  assert.equal(tables.length, 1, 'Each case and its application totals must appear just once regardless of the AI count.');
+  assert.equal(reportClass(tables[0], 'adm-report-details-wide'), index === 1, 'Only four or more displayed AI types require a landscape detail page.');
+  const [columns, methods, metrics] = reportNodes(reportNodes(report, 'thead')[0], 'tr').map(row => reportNodes(row, 'th'));
+  assert.deepEqual(columns.map(cell => [selectionText(cell), cell.props.colSpan || 1]), [['심사관', 1], ['사례', 1], ['AI별 평가', (3 + index) * 2], ['출원 전체', 2]]);
+  assert.deepEqual(methods.map(selectionText), ['ChatGPT', '클로드', '샘플 AI 3', '샘플 AI 4'].slice(0, 3 + index));
+  assert.deepEqual(metrics.map(selectionText), Array.from({ length: 4 + index }, () => ['인용여부', '평균점수']).flat());
+  const rows = reportNodes(reportNodes(report, 'tbody')[0], 'tr');
+  assert.equal(rows.length, 1);
+  const expectedCells = ['0/7', '0.00', '1/7', '5.00', '1/1', '0.00', ...(index ? ['1/1', '1.00', '3/16', '0.60'] : ['2/15', '0.56'])];
+  assert.deepEqual(reportNodes(rows[0], 'td').map(reportValue), expectedCells);
 }
-const panelHeads = reportNodes(OperationReportDetailTable({ statistics: additionalAi }), 'thead');
-assert.deepEqual(panelHeads.flatMap(head => reportNodes(reportNodes(head, 'tr')[1], 'th').map(selectionText)), ['ChatGPT', '클로드', '샘플 AI 3', '샘플 AI 4'], 'Report headings follow the current AI methods across print panels.');
 const [weightedRow] = reportCases(reportDetails.props);
 assert.equal(reportCases(reportDetails.props).length, 1, 'One application occupies one matrix row.');
 const weightedCells = reportNodes(weightedRow, 'td');
@@ -1332,7 +1345,7 @@ for (const [values, expected] of [
   assert.deepEqual(reportAiRanks(row), expected);
   assert.equal(selectionText(reportNodes(row, 'th').find(cell => cell.props.scope === 'row')), '사례1' + singleCase.applicationNumber);
 }
-// Four AI types span two tables. Two unranked types have no uniquely identifiable last place.
+// Two unranked AI types in a wide table have no uniquely identifiable last place.
 const unresolved = structuredClone(additionalAi);
 const rankByMethod = { baseline: 1, chatgpt: 2, claude: 3, 'sample-ai-3': 'unranked', 'sample-ai-4': 'unranked' };
 unresolved.cases[0].comparisons = unresolved.methods.filter(method => method.id in rankByMethod).map(method => ({
@@ -1381,6 +1394,11 @@ for (const change of [ranking => { ranking.finalized = false; }, ranking => { ra
 }
 assert.deepEqual(overviewTotal(weightedOverview, methodCaption), ['전체', 14, '12.5%', '—', 1]);
 const emptyOverview = scopedOverview([], { state: { ...unevenScores, cases: [] }, bureau: '샘플' });
+const emptyReportProps = descendants(emptyOverview).find(({ element }) => element.type?.name === 'OperationReportDetails').element.props;
+const [emptyReportTable] = reportNodes(OperationReportDetailTable(emptyReportProps), 'table');
+assert(!reportClass(emptyReportTable, 'adm-report-details-wide'));
+assert(selectionText(emptyReportTable).includes('공개 결과 없음'));
+assert(selectionText(emptyReportTable).includes('선택한 범위에 선정 확정된 출원이 없습니다.'));
 assert.deepEqual(overviewTotal(emptyOverview, methodCaption), ['전체', 0, '—', '—', 0]);
 assert.deepEqual(overviewTotal(emptyOverview, groupCaption), ['전체', 0, 0, 0, '—']);
 assert.equal(descendants(allOverview).find(({ element }) => element.type?.name === 'Metric' && element.props.label === '선정 출원').element.props.value, '21건');

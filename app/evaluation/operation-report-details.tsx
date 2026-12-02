@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { documentEvaluationTotals, type getStatistics } from '@/app/lib/evaluation';
 
@@ -71,7 +71,7 @@ export default function OperationReportDetails(props: ReportDetailProps) {
 export function OperationReportDetailTable({ statistics, allMonths = false }: ReportDetailProps) {
   const published = groupPublishedDocuments(statistics);
   const usedMethods = statistics.methods.filter(method => method.kind === 'ai' && method.documents > 0);
-  const panels = usedMethods.length ? chunks(usedMethods, 3) : [[null]];
+  const methodColumns = usedMethods.length ? usedMethods : [null];
   const byExaminer = new Map<string, ReportCase[]>();
   for (const item of [...statistics.cases].sort((a, b) =>
     a.monthId.localeCompare(b.monthId) || a.applicationNumber.localeCompare(b.applicationNumber) || a.id.localeCompare(b.id))) {
@@ -82,23 +82,24 @@ export function OperationReportDetailTable({ statistics, allMonths = false }: Re
   const examiners = [...byExaminer.values()].sort(([a], [b]) =>
     a.examinerName.localeCompare(b.examinerName, 'ko') || a.examinerId.localeCompare(b.examinerId));
 
-  return <>{panels.map((panel, panelIndex) => <table className="adm-report-details" key={panelIndex}>
-    <caption className={panels.length > 1 ? 'adm-report-panel-caption' : 'sr-only'}>
-      심사관별 평가{panels.length > 1 && ` (${panelIndex + 1}/${panels.length})`}
-    </caption>
+  return <table
+    className={usedMethods.length > 3 ? 'adm-report-details adm-report-details-wide' : 'adm-report-details'}
+    style={{ '--adm-report-ai-count': usedMethods.length } as CSSProperties}
+  >
+    <caption className="sr-only">심사관별 평가</caption>
     <colgroup>
       <col className="adm-report-examiner-col" /><col className="adm-report-case-col" />
-      <col span={panel.length * 2 + 2} />
+      <col span={methodColumns.length * 2 + 2} />
     </colgroup>
     <thead>
       <tr>
         <th scope="col" rowSpan={3}>심사관</th><th scope="col" rowSpan={3}>사례</th>
-        <th scope="colgroup" colSpan={panel.length * 2}>AI별 평가</th>
+        <th scope="colgroup" colSpan={methodColumns.length * 2}>AI별 평가</th>
         <th scope="colgroup" colSpan={2} rowSpan={2}>출원 전체</th>
       </tr>
-      <tr>{panel.map(method => <th key={method?.id ?? 'empty'} colSpan={2} scope="colgroup">{method?.name ?? '공개 결과 없음'}</th>)}</tr>
+      <tr>{methodColumns.map(method => <th key={method?.id ?? 'empty'} colSpan={2} scope="colgroup">{method?.name ?? '공개 결과 없음'}</th>)}</tr>
       <tr>
-        {panel.map(method => <Fragment key={method?.id ?? 'empty'}><th scope="col">인용여부</th><th scope="col">평균점수</th></Fragment>)}
+        {methodColumns.map(method => <Fragment key={method?.id ?? 'empty'}><th scope="col">인용여부</th><th scope="col">평균점수</th></Fragment>)}
         <th scope="col">인용여부</th><th scope="col">평균점수</th>
       </tr>
     </thead>
@@ -113,7 +114,7 @@ export function OperationReportDetailTable({ statistics, allMonths = false }: Re
             사례{groupIndex * casesPerGroup + rowIndex + 1}<br /><small>{item.applicationNumber}</small>
             {allMonths && <><br /><small>{item.monthId}</small></>}
           </th>
-          {panel.map(method => {
+          {methodColumns.map(method => {
             const documents = method && published.get(item.id)?.get(method.id);
             const totals = documents && documentEvaluationTotals(documents);
             const rank = method && ranks.get(method.id);
@@ -128,6 +129,6 @@ export function OperationReportDetailTable({ statistics, allMonths = false }: Re
           <td>{item.citedCount}/{item.documentCount}</td><td>{item.averageScore?.toFixed(2) ?? '—'}</td>
         </tr>;
       })}</tbody>))}
-    {!examiners.length && <tbody><tr><td colSpan={4 + panel.length * 2}>선택한 범위에 선정 확정된 출원이 없습니다.</td></tr></tbody>}
-  </table>)}</>;
+    {!examiners.length && <tbody><tr><td colSpan={4 + methodColumns.length * 2}>선택한 범위에 선정 확정된 출원이 없습니다.</td></tr></tbody>}
+  </table>;
 }
