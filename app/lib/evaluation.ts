@@ -1114,14 +1114,16 @@ export function getStatistics(state: EvaluationState, monthId: string, groupId =
     const rows = published.flatMap(entry => entry.rows);
     const ranking = state.rankings.find(entry => entry.caseId === item.id);
     const ranks = published.length && rankingIsCurrent(state, item, ranking) ? ranking?.values : undefined;
+    const rankingFinalized = !!ranks && ranking?.finalized !== false && rankingComplete(state, item, ranks);
     const comparisons = published.map(({ method, rows }) => ({
-      id: method.id, name: method.name, kind: method.kind, ...documentEvaluationTotals(rows), rank: ranks?.[method.id] ?? null,
+      id: method.id, baseMethodId: method.baseMethodId ?? method.id, name: method.name, kind: method.kind,
+      ...documentEvaluationTotals(rows), rank: ranks?.[method.id] ?? null,
     }));
     if (baseline) comparisons.push({
-      id: baseline.id, name: '선행기술조사 보고서', kind: baseline.kind,
+      id: baseline.id, baseMethodId: baseline.id, name: '선행기술조사 보고서', kind: baseline.kind,
       documentCount: 0, citedCount: 0, averageScore: null, rank: item.hasPriorArtReport === false ? null : ranks?.[baseline.id] ?? null,
     });
-    return { rows, status: { ...item, ...caseStatus(state, item), ...documentEvaluationTotals(rows), comparisons } };
+    return { rows, status: { ...item, ...caseStatus(state, item), ...documentEvaluationTotals(rows), comparisons, rankingFinalized } };
   });
   const rows = caseDetails.flatMap(entry => entry.rows);
   const statuses = caseDetails.map(entry => entry.status);
@@ -1146,12 +1148,9 @@ export function getStatistics(state: EvaluationState, monthId: string, groupId =
     }) : [];
     const completed = targets.filter(result => (result?.publishedVersion ?? 0) > 0).length;
     const target = targets.length;
-    const firstPlace = cases.filter(item => {
-      const ranking = state.rankings.find(entry => entry.caseId === item.id);
-      return ranking && ranking.finalized !== false && rankingIsCurrent(state, item, ranking)
-        && rankingComplete(state, item, ranking.values)
-        && caseMethods(state, item).some(entry => (entry.baseMethodId ?? entry.id) === method.id && ranking.values[entry.id] === 1);
-    }).length;
+    const firstPlace = statuses.filter(item => item.rankingFinalized && item.comparisons.some(
+      comparison => comparison.baseMethodId === method.id && comparison.rank === 1
+    )).length;
     return {
       id: method.id, name: method.name, kind: method.kind, target, completed, pending: target - completed,
       documents: documents.length, averageScore, citationRate: citations.length ? citedCount / citations.length : null, utilizationRate, firstPlace,

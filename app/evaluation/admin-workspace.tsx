@@ -720,6 +720,10 @@ function Overview(props: AdminProps) {
               </tr></tfoot>
             </table>
           </div>
+          <dl className="adm-print-only adm-report-definitions">
+            <div><dt>인용률</dt><dd>AI 검색 인용문헌 수 대비 실제 인용문헌 수 <small>(인용여부를 입력한 문헌 기준)</small></dd></div>
+            <div><dt>활용률</dt><dd>전체 출원건수 대비 AI 검색 인용문헌 1개 이상 활용 출원건수 <small>(AI 검색평가를 완료한 출원 기준)</small></dd></div>
+          </dl>
         </section>
         <ReportScoreComparison comparison={reportScores} />
       </div>

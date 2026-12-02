@@ -18,6 +18,7 @@ const confirmations = [];
 const hookWrites = [];
 const hookEffects = [];
 const hooks = {
+  Fragment: require('react').Fragment,
   useState(initial) { const index = hookIndex++; return [index in hookOverrides ? hookOverrides[index] : typeof initial === 'function' ? initial() : initial, value => hookWrites.push({ index, value })]; },
   useEffect(effect) { hookEffects.push(effect); }, useCallback: value => value, useMemo: callback => callback(), useRef: value => ({ current: value }), useId: () => 'test-editor',
 };
@@ -1271,11 +1272,69 @@ for (const evaluation of unevenScores.evaluations.filter(entry => entry.caseId =
 const weightedOverview = scopedOverview([], { state: unevenScores, bureau: '샘플' });
 const reportDetails = descendants(weightedOverview).find(({ element }) => element.type?.name === 'OperationReportDetails').element;
 const { OperationReportDetailTable } = loadModule('app/evaluation/operation-report-details.tsx');
-const reportRows = descendants(OperationReportDetailTable(reportDetails.props)).filter(({ element, ancestors }) =>
-  element.type === 'tr' && ancestors.some(parent => parent.type === 'tbody'));
-assert.deepEqual(reportRows.map(({ element }) => Array.from(element.props.children.slice(3), cell => [cell.props.children].flat().join(''))), [
-  ['ChatGPT', '0/7', '0.00', '1/14', '0.63'], ['클로드', '1/7', '5.00', '1/14', '0.63'],
+const reportNodes = (tree, tag) => descendants(tree).filter(({ element }) => element.type === tag).map(({ element }) => element);
+const reportBodies = props => reportNodes(OperationReportDetailTable(props), 'tbody');
+const reportCases = props => reportBodies(props).flatMap(body => reportNodes(body, 'tr'));
+const reportClass = (cell, name) => (cell.props.className ?? '').split(' ').includes(name);
+const reportValue = cell => [cell.props.children].flat().filter(value => typeof value !== 'object').map(selectionText).join('');
+const reportHeaders = reportNodes(reportNodes(OperationReportDetailTable(reportDetails.props), 'thead')[0], 'tr')
+  .map(row => reportNodes(row, 'th').map(cell => [selectionText(cell), cell.props.colSpan || 1, cell.props.rowSpan || 1]));
+assert.deepEqual(reportHeaders, [
+  [['심사관', 1, 3], ['사례', 1, 3], ['AI별 평가', 4, 1], ['출원 전체', 2, 2]],
+  [['ChatGPT', 2, 1], ['클로드', 2, 1]],
+  Array.from({ length: 3 }, () => [['인용여부', 1, 1], ['평균점수', 1, 1]]).flat(),
 ]);
+const additionalAi = structuredClone(reportDetails.props.statistics);
+for (const [index, name] of ['샘플 AI 3', '샘플 AI 4'].entries()) {
+  const id = `sample-ai-${index + 3}`;
+  additionalAi.methods.push({ ...additionalAi.methods.find(method => method.kind === 'ai'), id, name, documents: 1 });
+  additionalAi.rows.push({ ...additionalAi.rows[0], methodId: id, baseMethodId: id, methodName: name, cited: 'O', score: index });
+}
+const panelHeads = reportNodes(OperationReportDetailTable({ statistics: additionalAi }), 'thead');
+assert.deepEqual(panelHeads.flatMap(head => reportNodes(reportNodes(head, 'tr')[1], 'th').map(selectionText)), ['ChatGPT', '클로드', '샘플 AI 3', '샘플 AI 4'], 'Report headings follow the current AI methods across print panels.');
+const [weightedRow] = reportCases(reportDetails.props);
+assert.equal(reportCases(reportDetails.props).length, 1, 'One application occupies one matrix row.');
+const weightedCells = reportNodes(weightedRow, 'td');
+assert.deepEqual(weightedCells.map(reportValue), ['0/7', '0.00', '1/7', '5.00', '1/14', '0.63']);
+assert(weightedCells.slice(0, 2).every(cell => reportClass(cell, 'adm-rank-first')), 'The saved first-place method may have the lowest numeric score.');
+assert(weightedCells.slice(2, 4).every(cell => reportClass(cell, 'adm-rank-last')));
+assert(weightedCells.slice(-2).every(cell => !cell.props.className), 'Application totals have no method rank.');
+
+const definitions = descendants(examinerReport).find(({ element }) => reportClass(element, 'adm-report-definitions'));
+assert(definitions && reportClass(definitions.element, 'adm-print-only'));
+assert.deepEqual(reportNodes(definitions.element, 'dt').map(selectionText), ['인용률', '활용률']);
+const definitionText = reportNodes(definitions.element, 'dd').map(selectionText);
+assert(definitionText[0].includes('AI 검색 인용문헌 수 대비 실제 인용문헌 수'));
+assert(definitionText[1].includes('전체 출원건수 대비 AI 검색 인용문헌 1개 이상 활용 출원건수'));
+const definitionSection = definitions.ancestors.findLast(element => element.type === 'section');
+assert(reportNodes(definitionSection, 'caption').some(caption => selectionText(caption) === methodCaption), 'Rate definitions belong with the investigation-method table.');
+
+const examinerReportProps = descendants(examinerReport).find(({ element }) => element.type?.name === 'OperationReportDetails').element.props;
+const examinerRows = reportCases(examinerReportProps);
+assert.equal(examinerRows.length, 3);
+assert.deepEqual(examinerRows.flatMap(row => reportNodes(row, 'th').filter(cell => cell.props.scope === 'rowgroup').map(cell => cell.props.rowSpan)), [3]);
+const caseLabels = examinerRows.map(row => selectionText(reportNodes(row, 'th').find(cell => cell.props.scope === 'row')));
+const sortedCases = [...examinerReportProps.statistics.cases].sort((a, b) => a.monthId.localeCompare(b.monthId) || a.applicationNumber.localeCompare(b.applicationNumber));
+for (const [i, item] of sortedCases.entries()) {
+  assert(caseLabels[i].startsWith(`사례${i + 1}${item.applicationNumber}`));
+  assert(caseLabels[i].includes(item.monthId));
+}
+const decemberCells = reportNodes(examinerRows[2], 'td');
+assert.deepEqual(decemberCells.map(reportValue), ['—', '—', '—', '—', '0/0', '—']);
+assert(decemberCells.every(cell => !cell.props.className), 'An application without AI results has no highlighted rank.');
+const fourthCase = { ...sortedCases[2], id: 'sample-fourth-case', applicationNumber: '10-2026-0099999' };
+const fourCaseProps = { ...examinerReportProps, statistics: { ...examinerReportProps.statistics, cases: [...sortedCases, fourthCase] } };
+const fourRows = reportCases(fourCaseProps);
+assert.equal(fourRows.length, 4);
+assert.equal(fourRows.flatMap(row => reportNodes(row, 'th').filter(cell => cell.props.scope === 'rowgroup')).reduce((sum, cell) => sum + cell.props.rowSpan, 0), 4);
+assert(selectionText(fourRows[3]).includes('사례4' + fourthCase.applicationNumber));
+assert.equal(reportNodes(weightedRow, 'th').find(cell => cell.props.scope === 'rowgroup').props.rowSpan, 1);
+for (const change of [ranking => { ranking.finalized = false; }, ranking => { ranking.versions.chatgpt = 0; }]) {
+  const state = structuredClone(unevenScores);
+  change(state.rankings.find(ranking => ranking.caseId === singleCase.id));
+  const [row] = reportCases({ statistics: domain.getStatistics(state, 'all') });
+  assert(!descendants(row).some(({ element }) => /\badm-rank-/.test(element.props.className ?? '')), 'Draft and stale rankings must not supply highlights.');
+}
 assert.deepEqual(overviewTotal(weightedOverview, methodCaption), ['전체', 14, '12.5%', '—', 1]);
 const emptyOverview = scopedOverview([], { state: { ...unevenScores, cases: [] }, bureau: '샘플' });
 assert.deepEqual(overviewTotal(emptyOverview, methodCaption), ['전체', 0, '—', '—', 0]);
@@ -1440,6 +1499,16 @@ assert.deepEqual(Array.from(duplicateCitationRows, row => row.props.children[3].
 assert.equal(new Set(duplicateCitationRows.map(row => row.key)).size, 2, 'Independent delivery rows must not share React keys.');
 const parallelStats = domain.getStatistics(parallelDetailsState, detailCase.monthId);
 assert.equal(adminUI.overviewMethodStatistics(parallelDetailsState, parallelStats).filter(method => method.id === 'claude').length, 1, 'Multiple assignees aggregate into one base AI statistics row.');
+const parallelReportCase = statistics => reportCases({ statistics }).find(row => selectionText(reportNodes(row, 'th').find(cell => cell.props.scope === 'row')).includes(detailCase.applicationNumber));
+const parallelReportRow = parallelReportCase(parallelStats);
+assert.deepEqual(reportNodes(parallelReportRow, 'td').slice(2, 4).map(reportValue), ['7/8', '3.63'], 'Both Claude deliveries contribute to one pair of cells, including identical citations.');
+assert(reportNodes(parallelReportRow, 'small').some(label => reportClass(label, 'adm-rank-last') && selectionText(label) === '선행기술조사 최하위'), 'The sole unranked method follows the three numbered ranks.');
+const oppositeRanks = structuredClone(parallelDetailsState);
+oppositeRanks.rankings.find(ranking => ranking.caseId === detailCase.id).values = {
+  [parallelClaudeMethods[0].id]: 1, baseline: 2, chatgpt: 3, [parallelClaudeMethods[1].id]: 'unranked',
+};
+const oppositeRow = parallelReportCase(domain.getStatistics(oppositeRanks, detailCase.monthId));
+assert(reportNodes(oppositeRow, 'td').slice(2, 4).every(cell => reportClass(cell, 'adm-rank-both')), 'First and last results from separate owners of one AI retain both ranks.');
 await ui.TestExportPersonal(parallelDetailsState, detailCase.monthId, [detailCase], '기획국');
 const parallelLiteratureExport = exportedWorkbook.sheets.find(sheet => sheet.name === '선행기술 목록').rows.slice(1).filter(row => row[2] === sharedClaudeCitation);
 assert.equal(parallelLiteratureExport.length, 2, 'The literature export must retain the same citation from both Claude deliveries.');
