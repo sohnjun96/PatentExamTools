@@ -127,7 +127,6 @@
     word-break:normal;
   }
   .adm-report-details thead th { background:#eff2f5; }
-  .adm-operation-report .adm-report-details .adm-report-case { text-align:left; }
   .adm-report-details .adm-report-rank-label { display:block; font-size:7.5pt; font-weight:700; }
   .adm-report-details :is(.adm-rank-first,.adm-rank-last,.adm-rank-both) {
     -webkit-print-color-adjust:exact;

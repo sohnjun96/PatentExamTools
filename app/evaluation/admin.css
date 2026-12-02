@@ -10,6 +10,9 @@
 .adm-filter { display:grid; flex:0 1 180px; gap:8px; min-width:140px; }
 .adm-filter select { width:100%; }
 .adm-toolbar > .ev-button { flex-shrink:0; }
+.adm-toolbar .ev-button.adm-report-print { background:#ffe066; border-color:#896900; color:var(--ev-ink); font-weight:700; }
+.adm-toolbar .adm-report-print:hover { background:#ffd43b; }
+.adm-toolbar .adm-report-print:active { background:#f5c518; }
 .adm-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
 .adm-metric { display:grid; gap:8px; align-content:start; min-width:0; padding:20px 24px; border:1px solid var(--ev-line); border-radius:12px; background:#fff; }
 .adm-metric-label { color:var(--krds-color-light-gray-70); font-size:15px; font-weight:500; }

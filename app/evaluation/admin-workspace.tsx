@@ -665,7 +665,7 @@ function Overview(props: AdminProps) {
   return <>
     <div className="adm-toolbar">
       {filters}
-      <Button onClick={() => window.print()}>보고서 출력</Button>
+      <Button className="adm-report-print" onClick={() => window.print()}>보고서 출력</Button>
       <Button onClick={async () => { const result = await exportAdminStatistics(state, scopeId, groupId, examinerId, bureau); if (result) notify(result); }}>현재 범위 엑셀 저장</Button>
       {month && <Button primary={month.closed} disabled={busy} onClick={() => { if (window.confirm(month.closed ? `${monthLabel(month.id)} 운영을 재개방하시겠습니까? 각 단계의 운영 상태에 따라 입력과 평가를 진행할 수 있습니다.` : `${monthLabel(month.id)} 운영을 마감하시겠습니까? 선정·검색 결과·평가 입력이 중단됩니다.`)) void save({ type: 'setMonthClosed', monthId: month.id, closed: !month.closed }, month.closed ? `${monthLabel(month.id)} 운영을 재개방했습니다. 각 단계의 운영 상태는 그대로 유지됩니다.` : `${monthLabel(month.id)} 운영을 마감했습니다. 자료 조회와 다운로드는 계속할 수 있습니다.`); }}>{month.closed ? '운영 재개방' : '월 운영 마감'}</Button>}
     </div>
