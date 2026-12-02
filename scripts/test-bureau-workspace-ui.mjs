@@ -1323,6 +1323,7 @@ for (const [values, expected] of [
   [{ baseline: 'excluded', chatgpt: 'incomparable', claude: 'excluded' }, [null, null]],
 ]) {
   const state = structuredClone(unevenScores);
+  state.cases[0].hasPriorArtReport = true;
   state.rankings.find(ranking => ranking.caseId === singleCase.id).values = values;
   const stats = domain.getStatistics(state, 'all');
   assert.equal(stats.cases[0].rankingFinalized, true);
@@ -1608,8 +1609,9 @@ const qualityHeaders = descendants(qualityTable).find(({ element }) => element.t
 assert.deepEqual(descendants(qualityHeaders).filter(({ element }) => element.type === 'th').map(({ element }) => element.props.children), ['조사 방식', '문헌 수', '인용률', '활용률', '1위 횟수']);
 const qualityRows = Array.from(tableRows(qualityTable)).flat();
 assert.deepEqual(qualityRows.map(row => row.props.children[0].props.children), ['ChatGPT', '클로드', '활성 새 AI', '지난 AI', '선행기술조사']);
-assert.deepEqual(Array.from(qualityRows.at(-1).props.children, cell => cell.props.children), ['선행기술조사', '-', '-', '-', 1]);
-assert.equal(overviewTotal(historyOverview, methodCaption).at(-1), 20);
+assert.equal(methodHistory.cases.find(item => item.id === methodHistory.rankings[0].caseId).hasPriorArtReport, undefined);
+assert.deepEqual(Array.from(qualityRows.at(-1).props.children, cell => cell.props.children), ['선행기술조사', '-', '-', '-', 0]);
+assert.equal(overviewTotal(historyOverview, methodCaption).at(-1), 19, 'An unconfirmed report win contributes to neither its row nor the overall total.');
 await adminUI.exportAdminStatistics(methodHistory, '2026-11', '', '', '기획국');
 assert.deepEqual(Array.from(exportedWorkbook.sheets.find(sheet => sheet.name === '조사 방식별 통계').rows.slice(1), row => row[0]), ['ChatGPT', '클로드', '활성 새 AI', '지난 AI']);
 assert.equal(JSON.stringify(methodHistory), historyBefore);

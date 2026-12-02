@@ -54,6 +54,7 @@ assert.equal(getStatistics({ ...state, months: [], cases: [] }, ALL_OPERATION_MO
 assert.equal(JSON.stringify(state), before, 'Queries never rewrite months, cases or evaluation data.');
 
 const utilization = sample('2026-11', 5);
+for (const item of utilization.cases) item.hasPriorArtReport = true;
 const [bothCited, claudeOnlyCited, noneCited, draftRanking, staleRanking] = utilization.cases;
 for (const evaluation of utilization.evaluations) {
   if (evaluation.caseId === noneCited.id || (evaluation.caseId === claudeOnlyCited.id && evaluation.methodId === 'chatgpt')) {
@@ -76,6 +77,28 @@ assert.equal(usage.methods.find(method => method.kind === 'baseline').utilizatio
 assert.equal(usage.methods.find(method => method.kind === 'baseline').firstPlace, 2, 'Draft and stale first-place report rankings are excluded.');
 assert.equal(getStatistics(utilization, '2026-11', '', bothCited.examinerId).summary.utilizationRate, 1);
 assert.equal(getStatistics(utilization, '2026-11', '', staleRanking.examinerId).summary.utilizationRate, null);
+
+const reportWins = sample('2026-11', 4);
+reportWins.months.push(emptyMonth('2026-12'));
+const [withReport, removedReport, unrecorded, aiOnly] = reportWins.cases;
+withReport.hasPriorArtReport = true;
+removedReport.hasPriorArtReport = aiOnly.hasPriorArtReport = false;
+delete unrecorded.hasPriorArtReport;
+unrecorded.monthId = aiOnly.monthId = '2026-12';
+for (const ranking of reportWins.rankings) {
+  ranking.finalized = true;
+  ranking.values = ranking.caseId === aiOnly.id ? { claude: 1, chatgpt: 2 } : { baseline: 1, chatgpt: 2, claude: 3 };
+}
+function firstPlaces(month, examinerId = '') {
+  const { methods } = getStatistics(reportWins, month, '', examinerId);
+  return ['baseline', 'claude'].map(id => methods.find(m => m.id === id).firstPlace);
+}
+assert.deepEqual(firstPlaces(ALL_OPERATION_MONTHS), [1, 1], 'Only a confirmed report winner counts. A report-free AI winner still counts.');
+assert.deepEqual(firstPlaces('2026-11'), [1, 0], 'A saved first-place ranking cannot revive a removed report.');
+assert.deepEqual(firstPlaces('2026-12'), [0, 1], 'A historical report ranking alone does not establish report presence.');
+assert.deepEqual(firstPlaces(ALL_OPERATION_MONTHS, aiOnly.examinerId), [0, 1], 'Examiner filters use the same report presence rule.');
+unrecorded.hasPriorArtReport = true;
+assert.deepEqual(firstPlaces('2026-12'), [1, 1], 'Confirming report presence lets its current finalized win count without changing any AI wins.');
 
 assert.equal(all.cases.find(item => item.id === december.cases[0].id).averageScore, 0, 'The same application in another month has independent scores.');
 const pending = all.cases.find(item => item.id === 'january-pending');

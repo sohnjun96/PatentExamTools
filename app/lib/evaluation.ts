@@ -1148,9 +1148,12 @@ export function getStatistics(state: EvaluationState, monthId: string, groupId =
     }) : [];
     const completed = targets.filter(result => (result?.publishedVersion ?? 0) > 0).length;
     const target = targets.length;
-    const firstPlace = statuses.filter(item => item.rankingFinalized && item.comparisons.some(
-      comparison => comparison.baseMethodId === method.id && comparison.rank === 1
-    )).length;
+    // Legacy rankings may list the baseline even when report presence was never recorded.
+    const firstPlace = statuses.filter(item =>
+      item.rankingFinalized
+      && (method.kind !== 'baseline' || item.hasPriorArtReport === true)
+      && item.comparisons.some(comparison => comparison.baseMethodId === method.id && comparison.rank === 1)
+    ).length;
     return {
       id: method.id, name: method.name, kind: method.kind, target, completed, pending: target - completed,
       documents: documents.length, averageScore, citationRate: citations.length ? citedCount / citations.length : null, utilizationRate, firstPlace,
