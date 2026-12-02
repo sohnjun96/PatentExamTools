@@ -17,17 +17,24 @@ function chunks<T>(items: T[], size: number) {
   return result;
 }
 
-function printRanks(item: ReportCase) {
+function aiPrintRanks(item: ReportCase) {
   const ranks = new Map<string, PrintRank>();
   if (!item.rankingFinalized) return ranks;
-  const compared = item.comparisons.filter(method => typeof method.rank === 'number' || method.rank === 'unranked');
-  const first = compared.find(method => method.rank === 1);
-  if (!first) return ranks;
-  ranks.set(first.baseMethodId, 'first');
-  // A finalized ranking records places 1–3. A sole remaining entry is necessarily fourth.
-  const last = compared.length <= 3 ? compared.find(method => method.rank === compared.length)
-    : compared.length === 4 ? compared.find(method => method.rank === 'unranked') : undefined;
-  if (last) ranks.set(last.baseMethodId, first.baseMethodId === last.baseMethodId ? 'both' : 'last');
+  // The examiner orders the first three submissions. All remaining submissions share an unordered band.
+  const bands = Array.from({ length: 4 }, () => new Set<string>());
+  const methods = new Set<string>();
+  for (const { kind, rank, baseMethodId } of item.comparisons) {
+    if (kind !== 'ai' || (typeof rank !== 'number' && rank !== 'unranked')) continue;
+    bands[rank === 'unranked' ? 3 : rank - 1].add(baseMethodId);
+    methods.add(baseMethodId);
+  }
+  if (methods.size < 2) return ranks;
+  const ordered = bands.filter(band => band.size > 0);
+  const uniqueMethod = (band: Set<string>) => band.size === 1 ? [...band][0] : undefined;
+  const first = uniqueMethod(ordered[0]);
+  const last = uniqueMethod(ordered[ordered.length - 1]);
+  if (first) ranks.set(first, 'first');
+  if (last) ranks.set(last, first === last ? 'both' : 'last');
   return ranks;
 }
 
@@ -65,7 +72,6 @@ export function OperationReportDetailTable({ statistics, allMonths = false }: Re
   const published = groupPublishedDocuments(statistics);
   const usedMethods = statistics.methods.filter(method => method.kind === 'ai' && method.documents > 0);
   const panels = usedMethods.length ? chunks(usedMethods, 3) : [[null]];
-  const baseline = statistics.methods.find(method => method.kind === 'baseline');
   const byExaminer = new Map<string, ReportCase[]>();
   for (const item of [...statistics.cases].sort((a, b) =>
     a.monthId.localeCompare(b.monthId) || a.applicationNumber.localeCompare(b.applicationNumber) || a.id.localeCompare(b.id))) {
@@ -78,7 +84,7 @@ export function OperationReportDetailTable({ statistics, allMonths = false }: Re
 
   return <>{panels.map((panel, panelIndex) => <table className="adm-report-details" key={panelIndex}>
     <caption className={panels.length > 1 ? 'adm-report-panel-caption' : 'sr-only'}>
-      심사관별 출원번호 및 AI 종류별 문헌 평가{panels.length > 1 && ` (${panelIndex + 1}/${panels.length})`}
+      심사관별 평가{panels.length > 1 && ` (${panelIndex + 1}/${panels.length})`}
     </caption>
     <colgroup>
       <col className="adm-report-examiner-col" /><col className="adm-report-case-col" />
@@ -98,8 +104,7 @@ export function OperationReportDetailTable({ statistics, allMonths = false }: Re
     </thead>
     {examiners.map(cases => chunks(cases, casesPerGroup).map((group, groupIndex) =>
       <tbody key={group[0].id}>{group.map((item, rowIndex) => {
-        const ranks = printRanks(item);
-        const baselineRank = baseline && ranks.get(baseline.id);
+        const ranks = aiPrintRanks(item);
         return <tr key={item.id}>
           {rowIndex === 0 && <th className="adm-report-examiner" scope="rowgroup" rowSpan={group.length}>
             {item.examinerName}{item.division && <><br /><small>{item.division}</small></>}
@@ -107,7 +112,6 @@ export function OperationReportDetailTable({ statistics, allMonths = false }: Re
           <th className="adm-report-case" scope="row">
             사례{groupIndex * casesPerGroup + rowIndex + 1}<br /><small>{item.applicationNumber}</small>
             {allMonths && <><br /><small>{item.monthId}</small></>}
-            {baselineRank && <small className={`adm-report-rank-label adm-rank-${baselineRank}`}>선행기술조사 {rankLabels[baselineRank]}</small>}
           </th>
           {panel.map(method => {
             const documents = method && published.get(item.id)?.get(method.id);

@@ -621,10 +621,10 @@ function ReportScoreComparison({ comparison }: { comparison: ReturnType<typeof g
     </tr>;
   }
   return <section className="adm-list adm-summary-panel adm-score-panel">
-    <EditorHeader title="선행기술조사 보고서 대비 비교(점수 기준)" />
+    <EditorHeader title="조사보고서와 비교" />
     <div className="adm-table-wrap">
       <table className="adm-table adm-score-bands">
-        <caption className="sr-only">선행기술조사 보고서 대비 점수 분포</caption>
+        <caption className="sr-only">조사보고서와 비교 · 점수 분포</caption>
         <colgroup><col className="adm-score-method-col" /><col span={reportScoreBands.length} /><col className="adm-score-average-col" /></colgroup>
         <thead><tr>
           <th scope="col">조사방식</th>
@@ -728,7 +728,7 @@ function Overview(props: AdminProps) {
         <ReportScoreComparison comparison={reportScores} />
       </div>
       <section className="adm-print-only adm-report-case-section">
-        <h2>심사관별 출원·AI 문헌 평가</h2>
+        <h2>심사관별 평가</h2>
         <OperationReportDetails statistics={stats} allMonths={allMonths} />
       </section>
     </article>

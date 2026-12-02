@@ -25,12 +25,12 @@
     overflow:visible;
     background:white;
   }
-  .adm-operation-report { color:#192535; font-size:10pt; line-height:1.4; }
+  .adm-operation-report { --adm-summary-cell-padding:1.7mm; color:#192535; font-size:10pt; line-height:1.4; }
   .adm-operation-report .adm-print-only,
   .adm-operation-report .adm-overview-grid { display:block; }
   .adm-operation-report .adm-report-header { padding-bottom:7mm; border-top:2pt solid #31465e; }
-  .adm-operation-report h1 { margin:4mm 0 1.5mm; font-size:20pt; line-height:1.25; }
-  .adm-operation-report .adm-report-scope { color:#485463; font-size:10pt; overflow-wrap:anywhere; }
+  .adm-operation-report .adm-report-header h1 { margin:4mm 0 1.5mm; font-size:26pt; line-height:1.2; }
+  .adm-operation-report .adm-report-scope { color:#485463; font-size:12pt; overflow-wrap:anywhere; }
   .adm-operation-report .adm-report-metrics {
     display:grid;
     grid-template-columns:1fr 1fr 2fr;
@@ -40,8 +40,8 @@
     border-block:1px solid #92a0af;
     break-inside:avoid;
   }
-  .adm-report-metrics dt { font-size:9pt; color:#485463; }
-  .adm-report-metrics dd { margin:1mm 0 0; font-size:12pt; font-weight:700; overflow-wrap:anywhere; }
+  .adm-report-metrics dt { font-size:11pt; color:#485463; }
+  .adm-report-metrics dd { margin:1mm 0 0; font-size:15pt; font-weight:700; overflow-wrap:anywhere; }
 
   .adm-operation-report .adm-overview-grid > .adm-list,
   .adm-operation-report .adm-table-wrap {
@@ -65,11 +65,12 @@
     break-after:avoid;
   }
   .adm-operation-report .adm-score-panel { margin-top:10mm; }
-  .adm-report-definitions { margin:3mm 0 0; font-size:9pt; line-height:1.5; }
+  .adm-operation-report .adm-summary-panel h2 { font-size:19pt; line-height:1.2; }
+  .adm-report-definitions { margin:3mm 0 0; font-size:11pt; line-height:1.4; }
   .adm-report-definitions div { display:flex; gap:3mm; align-items:baseline; }
   .adm-report-definitions dt { flex:none; font-weight:700; }
   .adm-report-definitions dd { margin:0; }
-  .adm-operation-report .adm-report-definitions small { color:#485463; font-size:8pt; }
+  .adm-operation-report .adm-report-definitions small { color:#485463; font-size:9.5pt; }
   .adm-report-case-section { break-before:page; }
   .adm-operation-report .adm-report-case-section h2 { margin:0 0 5mm; }
 
@@ -105,10 +106,14 @@
     --adm-summary-rule:0.75pt solid #8e9ba9;
     border:0;
     border-top:var(--adm-summary-rule);
+    font-size:12pt;
   }
-  .adm-operation-report .adm-summary-panel .adm-table tr > :is(th,td) { border:0; }
+  .adm-operation-report .adm-summary-panel .adm-table tr > :is(th,td) { padding-block:var(--adm-summary-cell-padding); border:0; }
   .adm-operation-report .adm-summary-panel tr { border-bottom:var(--adm-summary-rule); }
-  .adm-operation-report .adm-score-bands :is(small, thead span),
+  /* Preserve the larger type when a longer method list needs closer rows on A4. */
+  .adm-operation-report:has(.adm-score-bands tbody tr:nth-child(6)) { --adm-summary-cell-padding:0.6mm; }
+  .adm-operation-report:has(.adm-score-bands tbody tr:nth-child(6)) .adm-score-panel { margin-top:6mm; }
+  .adm-operation-report .adm-score-bands :is(small, thead span) { color:#485463; font-size:10pt; }
   .adm-operation-report .adm-report-details small { color:#485463; font-size:8pt; }
   .adm-operation-report .adm-report-details { table-layout:fixed; text-align:center; font-size:9pt; }
   .adm-report-details + .adm-report-details { margin-top:7mm; }
