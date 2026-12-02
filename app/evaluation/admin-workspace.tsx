@@ -620,7 +620,7 @@ function ReportScoreComparison({ comparison }: { comparison: ReturnType<typeof g
       <td>{row.averageScore?.toFixed(2) ?? '—'}</td>
     </tr>;
   }
-  return <section className="adm-list adm-score-panel">
+  return <section className="adm-list adm-summary-panel adm-score-panel">
     <EditorHeader title="선행기술조사 보고서 대비 비교(점수 기준)" />
     <div className="adm-table-wrap">
       <table className="adm-table adm-score-bands">
@@ -701,7 +701,7 @@ function Overview(props: AdminProps) {
             {!stats.groups.length && <Empty title="등록된 그룹이 없습니다." actions={<Button onClick={() => onNavigate('examiners')}>그룹 등록</Button>} />}
           </div>
         </section>
-        <section className="adm-list">
+        <section className="adm-list adm-summary-panel">
           <EditorHeader title="조사 방식별 평가" />
           <div className="adm-table-wrap">
             <table className="adm-table adm-method-table">

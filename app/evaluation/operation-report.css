@@ -98,9 +98,16 @@
   .adm-operation-report .adm-method-table :is(th,td):first-child { white-space:normal; }
   .adm-operation-report .adm-overview-grid tfoot tr > :is(th,td) {
     padding-block:1.7mm;
-    border-top:1px solid #7f8c9a;
     font-weight:700;
   }
+  /* A single rule per row avoids competing table and cell borders in the PDF. */
+  .adm-operation-report .adm-summary-panel table {
+    --adm-summary-rule:0.75pt solid #8e9ba9;
+    border:0;
+    border-top:var(--adm-summary-rule);
+  }
+  .adm-operation-report .adm-summary-panel .adm-table tr > :is(th,td) { border:0; }
+  .adm-operation-report .adm-summary-panel tr { border-bottom:var(--adm-summary-rule); }
   .adm-operation-report .adm-score-bands :is(small, thead span),
   .adm-operation-report .adm-report-details small { color:#485463; font-size:8pt; }
   .adm-operation-report .adm-report-details { table-layout:fixed; text-align:center; font-size:9pt; }

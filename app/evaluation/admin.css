@@ -94,6 +94,13 @@
 .adm-overview-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:16px; align-items:start; }
 .adm-overview-groups { grid-column:1/-1; }
 .adm-overview-grid tfoot :is(th,td) { position:static; padding-block:14px; border-top:2px solid var(--ev-line); border-bottom:0; background:var(--krds-color-light-gray-5); color:var(--ev-ink); font-weight:700; }
+@media screen {
+  /* The card supplies the outer edge. Keep each divider attached to its cells so the sticky header retains its line. */
+  .adm-summary-panel > .adm-table-wrap { border:0; border-radius:0; }
+  .adm-summary-panel .adm-table { border-collapse:separate; border-spacing:0; }
+  .adm-summary-panel .adm-table tr > :is(th,td) { border:0; }
+  .adm-summary-panel .adm-table :is(thead,tbody) tr > :is(th,td) { border-bottom:1px solid var(--ev-line); }
+}
 .adm-score-panel { container:score-panel / inline-size; }
 .adm-score-bands { min-width:340px; table-layout:fixed; font-variant-numeric:tabular-nums; }
 .adm-score-method-col { width:18%; }
