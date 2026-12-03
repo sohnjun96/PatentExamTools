@@ -232,13 +232,15 @@ export function CaseEvaluationDetails({ state, item, basicInfoAction }: { state:
     return literatureDetailsFor(result).map(document => {
       const saved = evaluation?.documents.find(entry => identity(entry.number) === identity(document.number));
       const kind = document.kind === 'patent' || document.kind === 'legacy' && literatureLink(document.number).kind === 'patent' ? '특허' : document.kind === 'non-patent' || document.kind === 'legacy' && literatureLink(document.number).kind === 'paper' ? '비특허' : '미확인';
-      return { methodId: method.id, methodName: method.name, number: document.number, name: document.kind === 'non-patent' ? document.title || document.number : document.number, kind, score: saved?.score ?? null, cited: saved?.cited ?? null };
+      return { methodId: method.id, methodName: method.name, number: document.number, name: document.kind === 'non-patent' ? document.title || document.number : document.number, kind, score: saved?.score ?? null, cited: saved?.cited ?? null, note: saved?.note?.trim() ?? '' };
     });
   });
   const ranking = state.rankings.find(entry => entry.caseId === item.id);
+  const overallNote = ranking?.overallComment?.trim();
   const currentRanking = rankingIsCurrent(state, item, ranking) ? ranking : undefined;
   const hasRanks = ai.length > 0 && methods.some(method => currentRanking?.values[method.id] != null);
-  const hasEvaluation = rows.some(row => row.score !== null || row.cited !== null);
+  const hasDocumentNotes = rows.some(row => row.note);
+  const hasEvaluation = hasDocumentNotes || rows.some(row => row.score !== null || row.cited !== null);
   const emptyMessage = ai.length ? 'AI 검색 평가 전' : 'AI 검색 입력 전';
   const status = caseStatus(state, item);
   const statusLabel = status.stale ? '재확인 필요' : !status.complete ? '평가 중' : '';
@@ -272,12 +274,24 @@ export function CaseEvaluationDetails({ state, item, basicInfoAction }: { state:
     </section>
     <section className="adm-case-section" aria-labelledby={`adm-case-documents-${item.id}`}>
       <div className="adm-case-section-heading"><h3 id={`adm-case-documents-${item.id}`}>문헌 평가 결과</h3>{statusLabel && (hasEvaluation || status.stale) && <Pill tone={status.stale ? 'is-warning' : ''}>{statusLabel}</Pill>}</div>
+      {hasDocumentNotes && <p className="adm-secondary">밑줄 친 문헌명을 선택하면 문헌별 메모가 펼쳐집니다.</p>}
       {hasEvaluation ? <div className="adm-table-wrap adm-case-results" role="region" aria-label="문헌 평가 결과 표" tabIndex={0}><table className="adm-table adm-case-documents">
         <caption className="sr-only">{item.applicationNumber} AI 검색 문헌 평가 결과</caption>
         <colgroup><col className="adm-case-ai-column" /><col className="adm-case-kind-column" /><col /><col className="adm-case-score-column" /><col className="adm-case-cited-column" /></colgroup>
         <thead><tr><th scope="col">AI 종류</th><th scope="col">특허 여부</th><th scope="col">인용문헌 명</th><th scope="col">문헌 점수</th><th scope="col">인용 여부</th></tr></thead>
-        <tbody>{rows.map(row => <tr key={`${row.methodId}:${row.number}`}><td>{row.methodName}</td><td>{row.kind}</td><td className="adm-case-citation">{row.name}</td><td>{row.score ?? '—'}</td><td>{row.cited ?? '—'}</td></tr>)}</tbody>
+        <tbody>{rows.map(row => <tr key={`${row.methodId}:${row.number}`}>
+          <td>{row.methodName}</td><td>{row.kind}</td>
+          <td className="adm-case-citation">{row.note ? <details>
+            <summary>{row.name}</summary>
+            <p className="adm-case-memo">{row.note}</p>
+          </details> : row.name}</td>
+          <td>{row.score ?? '—'}</td><td>{row.cited ?? '—'}</td>
+        </tr>)}</tbody>
       </table></div> : <p className="adm-case-empty">{emptyMessage}</p>}
+    </section>
+    <section className="adm-case-section" aria-labelledby={`adm-case-memo-${item.id}`}>
+      <h3 id={`adm-case-memo-${item.id}`}>출원 전체 메모</h3>
+      {overallNote ? <p className="adm-case-memo">{overallNote}</p> : <p className="adm-secondary">저장된 출원 메모가 없습니다.</p>}
     </section>
   </>;
 }

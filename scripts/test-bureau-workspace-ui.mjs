@@ -1517,6 +1517,7 @@ const noReview = structuredClone(detailState);
 noReview.evaluations = noReview.evaluations.filter(entry => entry.caseId !== detailCase.id);
 noReview.rankings = noReview.rankings.filter(entry => entry.caseId !== detailCase.id);
 assert.deepEqual(descendants(renderDetails(noReview)).filter(({ element }) => element.props.className === 'adm-case-empty').map(({ element }) => element.props.children), ['AI 검색 평가 전', 'AI 검색 평가 전']);
+assert(selectionText(renderDetails(noReview)).includes('저장된 출원 메모가 없습니다.'));
 const staleReview = structuredClone(detailState);
 staleReview.results.find(result => result.caseId === detailCase.id && result.methodId === 'chatgpt').publishedVersion++;
 const staleDetails = renderDetails(staleReview);
@@ -1555,10 +1556,47 @@ const parallelDetails = renderDetails(parallelDetailsState);
 const parallelClaudeRows = tableRows(docTable(parallelDetails)).filter(row => row.props.children[0].props.children.startsWith('클로드'));
 assert.equal(parallelClaudeRows.length, 8);
 assert.equal(new Set(parallelClaudeRows.map(row => row.props.children[0].props.children)).size, 2, 'Administrator details must show both Claude assignee names.');
-const duplicateCitationRows = parallelClaudeRows.filter(row => row.props.children[2].props.children === sharedClaudeCitation);
+const citationLabel = cell => selectionText(descendants(cell).find(({ element }) => element.type === 'summary')?.element ?? cell);
+const duplicateCitationRows = parallelClaudeRows.filter(row => citationLabel(row.props.children[2]) === sharedClaudeCitation);
 assert.equal(duplicateCitationRows.length, 2);
 assert.deepEqual(Array.from(duplicateCitationRows, row => row.props.children[3].props.children).sort(), [0, 5], 'The same citation in separate deliveries must retain separate evaluation scores.');
 assert.equal(new Set(duplicateCitationRows.map(row => row.key)).size, 2, 'Independent delivery rows must not share React keys.');
+// The same document from two assignees has independent notes, even before a score is entered.
+const notesState = structuredClone(parallelDetailsState);
+const expectedNotes = ['첫 담당자 메모\n둘째 줄', '<tag>두 번째 담당자 메모</tag>'];
+for (const entry of notesState.evaluations.filter(entry => entry.caseId === detailCase.id)) {
+  for (const doc of entry.documents) { doc.score = null; doc.cited = null; doc.note = '  '; }
+}
+for (const [index, method] of parallelClaudeMethods.entries()) {
+  domain.validEvaluation(notesState, detailCase.id, method.id).documents.find(doc => doc.number === sharedClaudeCitation).note = expectedNotes[index];
+}
+const caseNote = '출원 전체 의견\n다음 줄';
+Object.assign(notesState.rankings.find(entry => entry.caseId === detailCase.id), { finalized: false, overallComment: caseNote });
+const otherCase = notesState.cases.find(item => item.id !== detailCase.id);
+notesState.rankings.find(entry => entry.caseId === otherCase.id).overallComment = '다른 출원의 총평';
+notesState.evaluations.find(entry => entry.caseId === otherCase.id).documents[0].note = '다른 출원의 문헌 메모';
+const notesTree = renderDetails(notesState);
+const noteRows = tableRows(docTable(notesTree));
+for (const [index, method] of parallelClaudeMethods.entries()) {
+  const row = noteRows.find(r => r.props.children[0].props.children === method.name && citationLabel(r.props.children[2]) === sharedClaudeCitation);
+  const disclosure = descendants(row.props.children[2]).find(({ element }) => element.type === 'details').element;
+  assert(!disclosure.props.open, 'Each note starts collapsed and can be opened with its document title.');
+  const [toggle, note] = disclosure.props.children;
+  assert.equal(toggle.type, 'summary'); assert.equal(selectionText(toggle), sharedClaudeCitation);
+  assert.equal(note.props.children, expectedNotes[index], 'Display only the matching submission’s plain text note.');
+}
+assert.equal(descendants(notesTree).filter(({ element }) => element.type === 'details').length, 2, 'Blank notes add no disclosure.');
+const noteSections = descendants(notesTree).filter(({ element }) => element.type === 'section').map(({ element }) => element);
+assert(selectionText(noteSections.at(-2)).includes('문헌 평가 결과'));
+assert(selectionText(noteSections.at(-1)).includes('출원 전체 메모'));
+assert(selectionText(noteSections.at(-1)).includes(caseNote));
+assert(!selectionText(notesTree).includes('다른 출원의'));
+const otherDetail = adminUI.CaseEvaluationDetails({ state: notesState, item: otherCase });
+assert(!selectionText(otherDetail).includes(caseNote) && expectedNotes.every(note => !selectionText(otherDetail).includes(note)));
+domain.resultFor(notesState, detailCase.id, parallelClaudeMethods[0].id).publishedVersion++;
+const updatedDetail = selectionText(renderDetails(notesState));
+assert(!updatedDetail.includes(expectedNotes[0]) && updatedDetail.includes(expectedNotes[1]), 'A new publication must hide only its superseded document note.');
+assert(updatedDetail.includes(caseNote), 'A case-wide note is retained when one method publishes a new version.');
 const parallelStats = domain.getStatistics(parallelDetailsState, detailCase.monthId);
 assert.equal(adminUI.overviewMethodStatistics(parallelDetailsState, parallelStats).filter(method => method.id === 'claude').length, 1, 'Multiple assignees aggregate into one base AI statistics row.');
 const parallelReportCase = statistics => reportCases({ statistics }).find(row => selectionText(reportNodes(row, 'th').find(cell => cell.props.scope === 'row')).includes(detailCase.applicationNumber));
