@@ -125,7 +125,7 @@ const requireAdmin = (actor: EvaluationActor) => { if (!actor.admin) fail('관�
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.map(identity).sort().every((value, i) => value === b.map(identity).sort()[i]);
 
 const literatureFields = ['authors', 'title', 'publication', 'publicationPlace', 'publisher', 'publicationDate', 'volume', 'issue', 'pages', 'acquiredDate', 'dateNote', 'url', 'reportMarkdown'] as const;
-const patentIdentifier = /^(?:KR|US|WO|EP|JP|CN|DE|GB|FR|AU|CA|TW|IN|RU|ES|IT|CH|AT|SE|FI|NL|BE|DK|NO|NZ|ZA|BR|MX|IL|SG|HK|MY|TH|ID|PH|VN|AR|CL|CO|PE|PT|PL|CZ|HU|RO|BG|GR|TR|UA|SU|EA|AP|OA|GC)(?:D|RE|PP)?\d{4,16}[A-Z]\d{0,2}$/;
+const patentIdentifier = /^(?:TW[IM]\d{6}|(?:KR|US|WO|EP|JP|CN|DE|GB|FR|AU|CA|TW|IN|RU|ES|IT|CH|AT|SE|FI|NL|BE|DK|NO|NZ|ZA|BR|MX|IL|SG|HK|MY|TH|ID|PH|VN|AR|CL|CO|PE|PT|PL|CZ|HU|RO|BG|GR|TR|UA|SU|EA|AP|OA|GC)(?:D|RE|PP)?\d{4,16})[A-Z]\d{0,2}$/;
 const literatureControls = /[\u0000-\u001f\u007f-\u009f]/;
 
 function joinCitationSentences(parts: (string | undefined)[]) {
@@ -179,7 +179,7 @@ export function normalizeLiteratureDocuments(values: unknown, allowEmpty = false
       const number = typeof entry.number === 'string' ? entry.number : '';
       if (literatureControls.test(number)) fail(`${label}의 특허번호 형식을 확인해 주세요.`);
       document.number = number.toUpperCase().replace(/[\s,./-]/g, '');
-      if (!patentIdentifier.test(document.number)) fail(`${label}의 특허번호는 KR20100001234A처럼 국가코드·번호·공보종류 기호를 포함해 주세요.`);
+      if (!patentIdentifier.test(document.number)) fail(`${label}의 특허번호는 KR20100001234A 또는 TWM627458U처럼 국가코드·번호·공보종류 기호를 포함해 주세요.`);
       if (literatureFields.some((field) => field !== 'url' && field !== 'reportMarkdown' && Boolean(document[field]))) fail(`${label}의 특허 문헌은 특허번호·URL·보고서만 입력해 주세요.`);
     } else if (document.kind === 'non-patent') {
       if (!document.title) fail(`${label}의 논문명·문서명(title)을 입력해 주세요.`);

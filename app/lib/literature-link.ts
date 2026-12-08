@@ -1,6 +1,6 @@
 export type LiteratureLink = { href: string; title: string; kind: 'patent' | 'paper' | 'url' };
 
-const countryNumber = /^(?:KR|US|WO|EP|JP|CN|DE|GB|FR|AU|CA|TW|IN|RU|ES|IT|CH|AT|SE|FI|NL|BE|DK|NO|NZ|ZA|BR|MX|IL|SG|HK|MY|TH|ID|PH|VN|AR|CL|CO|PE|PT|PL|CZ|HU|RO|BG|GR|TR|UA|SU|EA|AP|OA|GC)(?:D|RE|PP)?\d{4,16}(?:[A-Z]\d{0,2})?$/;
+const countryNumber = /^(?:TW[IM]\d{6}|(?:KR|US|WO|EP|JP|CN|DE|GB|FR|AU|CA|TW|IN|RU|ES|IT|CH|AT|SE|FI|NL|BE|DK|NO|NZ|ZA|BR|MX|IL|SG|HK|MY|TH|ID|PH|VN|AR|CL|CO|PE|PT|PL|CZ|HU|RO|BG|GR|TR|UA|SU|EA|AP|OA|GC)(?:D|RE|PP)?\d{4,16})(?:[A-Z]\d{0,2})?$/;
 const controls = /[\u0000-\u001f\u007f-\u009f]/;
 
 /** Normalize only a recognizable patent identifier, never a title or citation. */

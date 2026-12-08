@@ -26,6 +26,9 @@ patent('US D123456 S1', 'USD123456S1');
 patent('WO 2020/123456 A1', 'WO2020123456A1');
 patent('EP 1234567 B1', 'EP1234567B1');
 patent('JP2020-123456A', 'JP2020123456A');
+patent('tw m-627458 u', 'TWM627458U');
+patent('TWI123456B', 'TWI123456B');
+patent('TWM627458', 'TWM627458');
 patent('1234567', '1234567');
 
 const paperTitle = '10 methods for patent retrieval: KR1020200000000A (2020)';

@@ -41,6 +41,13 @@ assert.equal(documents[1].reportMarkdown, paper.reportMarkdown);
 assert.equal(documents[1].url, paper.url);
 assert.deepEqual(rules.normalizeLiteratureDocuments(documents), documents, 'Normalized detail objects must be safe to save again.');
 assert.equal(rules.normalizeLiteratureDocuments([{ ...patent, number: ' kr 2010-0001234 a ' }])[0].number, patent.number);
+for (const [number, expected] of [['TWM627458U', 'TWM627458U'], ['tw m-627458 u', 'TWM627458U'], ['TWI123456B', 'TWI123456B']]) {
+  const input = JSON.stringify({ documents: [{ kind: 'patent', number }] });
+  assert.deepEqual(rules.parseLiteratureImport(input), [{ kind: 'patent', number: expected }]);
+}
+for (const number of ['TWM627458', 'TWM62745U', 'TWM6274587U', 'USM627458U', 'TWX627458U']) {
+  assert.throws(() => rules.parseLiteratureImport(JSON.stringify([{ kind: 'patent', number }])), /1번째 문헌의 특허번호/);
+}
 assert.deepEqual(rules.parseLiteratureImport(JSON.stringify({ documents: [patent, paper] })), documents);
 assert.deepEqual(rules.parseLiteratureImport(JSON.stringify([patent, paper])), documents);
 assert.deepEqual(rules.parseLiteratureImport('```json\n' + JSON.stringify({ documents: [patent, paper] }) + '\n```'), documents);
