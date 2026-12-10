@@ -2,9 +2,6 @@ import { env as cloudflareEnv } from 'cloudflare:workers';
 
 export type AppBindings = {
   DB?: D1Database;
-  EVALUATION_WORKSPACE_PASSWORD?: string;
-  EVALUATION_WORKSPACE_SESSION_SECRET?: string;
-  EVALUATION_LOGIN_LIMIT?: RateLimit;
   KIPRIS_API_KEY?: string;
   KIPRIS_SERVICE_KEY?: string;
   OPENAI_API_KEY?: string;

@@ -8,11 +8,6 @@ const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === 'seatbelt';
 const localBindingConfig = {
   main: 'vinext/server/app-router-entry',
   compatibility_flags: ['nodejs_compat'],
-  ratelimits: [{
-    name: 'EVALUATION_LOGIN_LIMIT',
-    namespace_id: '101',
-    simple: { limit: 10, period: 60 as const },
-  }],
   d1_databases: [
     {
       binding: 'DB',

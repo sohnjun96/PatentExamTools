@@ -167,42 +167,13 @@ try {
   ]);
   assert.deepEqual(independentWrites.map((write) => write.revision), [4, 2]);
 
-  const sessionCookie = 'test-workspace-session';
-  const validSession = 'test-authorized-session';
   const api = await loadApplicationModule('../app/api/evaluation/route.ts', {
     'next/server': { NextResponse: { json: (data, options = {}) => new Response(JSON.stringify(data), { ...options, headers: { ...options.headers, 'Content-Type': 'application/json' } }) } },
     '@/app/lib/evaluation': rules,
     '@/app/lib/bureaus': bureauRules,
     '@/app/lib/evaluation-store': store,
-    '@/app/lib/private-workspace': {
-      PRIVATE_WORKSPACE_COOKIE: sessionCookie,
-      canAccessWorkspace: async (bureau, token) => bureau !== '평가' || token === validSession,
-    },
   });
-  const request = (query = '', body, token) => ({
-    nextUrl: new URL(`http://localhost/api/evaluation${query}`),
-    cookies: { get: name => name === sessionCookie && token ? { value: token } : undefined },
-    text: async () => JSON.stringify(body),
-  });
-  const privateChange = { revision: 0, actor: { admin: true }, action: { type: 'saveGroup', group: { name: '권한 확인 그룹' } } };
-  for (const token of [undefined, 'invalid-session']) {
-    for (const query of ['?bureau=평가', '?bureau=평가&admin=1']) {
-      const denied = await api.GET(request(query, undefined, token));
-      assert.equal(denied.status, 401);
-      assert.equal(Object.hasOwn(await denied.json(), 'state'), false);
-    }
-    assert.equal((await api.POST(request('?bureau=평가', privateChange, token))).status, 401);
-  }
-  // Reading or mutating a new workspace would initialize its row in this ephemeral D1.
-  const privateRow = await db.prepare('SELECT id FROM evaluation_workspace WHERE id = ?').bind(store.evaluationWorkspaceId('평가')).first();
-  assert.equal(privateRow, null, 'Unauthenticated requests must stop before storage access.');
-  const authorizedGet = await api.GET(request('?bureau=평가&admin=1', undefined, validSession));
-  assert.equal(authorizedGet.status, 200);
-  assert.equal((await authorizedGet.json()).revision, 0);
-  const authorizedSave = await api.POST(request('?bureau=평가', privateChange, validSession));
-  assert.equal(authorizedSave.status, 200);
-  assert((await authorizedSave.json()).state.groups.some(group => group.name === '권한 확인 그룹'));
-  assert.equal((await api.GET(request('?bureau=샘플'))).status, 200);
+  const request = (query = '', body) => ({ nextUrl: new URL(`http://localhost/api/evaluation${query}`), text: async () => JSON.stringify(body) });
   assert.equal((await api.GET(request('?bureau='))).status, 400);
   assert.equal((await api.GET(request('?bureau=알수없음'))).status, 400);
   assert.equal((await api.GET(request('?bureau=기획국&userId=demo-user-6'))).status, 403);

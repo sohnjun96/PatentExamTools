@@ -272,7 +272,6 @@ try {
   const api = await loadModule('../app/api/evaluation/route.ts', {
     'next/server': { NextResponse: { json: (data, options = {}) => new Response(JSON.stringify(data), { ...options, headers: { ...options.headers, 'Content-Type': 'application/json' } }) } },
     '@/app/lib/evaluation': rules, '@/app/lib/bureaus': bureauRules, '@/app/lib/evaluation-store': store,
-    '@/app/lib/private-workspace': { canAccessWorkspace: async bureau => bureau !== '평가' },
   });
   const examinerResponse = await api.GET({ nextUrl: new URL(`http://localhost/api/evaluation?userId=${privacyCase.examinerId}`) });
   assert.equal(examinerResponse.status, 200);
