@@ -1328,12 +1328,12 @@ function reportAiRanks(row) {
   }
   return ranks;
 }
-for (const [values, expected] of [
-  [{ baseline: 1, chatgpt: 2, claude: 3 }, ['first', 'last']],
-  [{ chatgpt: 3, baseline: 2, claude: 1 }, ['last', 'first']],
-  [{ chatgpt: 1, claude: 2, baseline: 3 }, ['first', 'last']],
-  [{ baseline: 1, chatgpt: 2, claude: 'excluded' }, [null, null]],
-  [{ baseline: 'excluded', chatgpt: 'incomparable', claude: 'excluded' }, [null, null]],
+for (const [values, expected, exportedRanks] of [
+  [{ baseline: 1, chatgpt: 2, claude: 3 }, ['first', 'last'], ['선행기술조사 보고서', 'ChatGPT', '클로드']],
+  [{ chatgpt: 3, baseline: 2, claude: 1 }, ['last', 'first'], ['클로드', '선행기술조사 보고서', 'ChatGPT']],
+  [{ chatgpt: 1, claude: 2, baseline: 3 }, ['first', 'last'], ['ChatGPT', '클로드', '선행기술조사 보고서']],
+  [{ baseline: 1, chatgpt: 2, claude: 'excluded' }, [null, null], ['선행기술조사 보고서', 'ChatGPT', null]],
+  [{ baseline: 'excluded', chatgpt: 'incomparable', claude: 'excluded' }, [null, null], [null, null, null]],
 ]) {
   const state = structuredClone(unevenScores);
   state.cases[0].hasPriorArtReport = true;
@@ -1344,6 +1344,10 @@ for (const [values, expected] of [
   const [row] = reportCases({ statistics: stats });
   assert.deepEqual(reportAiRanks(row), expected);
   assert.equal(selectionText(reportNodes(row, 'th').find(cell => cell.props.scope === 'row')), '사례1' + singleCase.applicationNumber);
+  await adminUI.exportAdminStatistics(state, singleCase.monthId, singleCase.groupId, singleCase.examinerId, '샘플');
+  const [headers, firstCase] = exportedWorkbook.sheets.find(sheet => sheet.name === '출원별 현황').rows;
+  assert.deepEqual(Array.from(headers.slice(-3)), ['1위', '2위', '3위']);
+  assert.deepEqual(Array.from(firstCase.slice(-3)), exportedRanks, 'Use the saved examiner ranks, including the report and any unfilled places.');
 }
 // Two unranked AI types in a wide table have no uniquely identifiable last place.
 const unresolved = structuredClone(additionalAi);
@@ -1386,11 +1390,17 @@ assert.equal(fourRows.length, 4);
 assert.equal(fourRows.flatMap(row => reportNodes(row, 'th').filter(cell => cell.props.scope === 'rowgroup')).reduce((sum, cell) => sum + cell.props.rowSpan, 0), 4);
 assert(selectionText(fourRows[3]).includes('사례4' + fourthCase.applicationNumber));
 assert.equal(reportNodes(weightedRow, 'th').find(cell => cell.props.scope === 'rowgroup').props.rowSpan, 1);
-for (const change of [ranking => { ranking.finalized = false; }, ranking => { ranking.versions.chatgpt = 0; }]) {
+for (const [change, exportedRanks] of [
+  [ranking => { ranking.finalized = false; delete ranking.values.baseline; }, ['ChatGPT', null, '클로드']],
+  [ranking => { ranking.versions.chatgpt = 0; }, [null, null, null]],
+]) {
   const state = structuredClone(unevenScores);
   change(state.rankings.find(ranking => ranking.caseId === singleCase.id));
   const [row] = reportCases({ statistics: domain.getStatistics(state, 'all') });
   assert(!descendants(row).some(({ element }) => /\badm-rank-/.test(element.props.className ?? '')), 'Draft and stale rankings must not supply highlights.');
+  await adminUI.exportAdminStatistics(state, singleCase.monthId, '', '', '샘플');
+  const caseRow = exportedWorkbook.sheets.find(sheet => sheet.name === '출원별 현황').rows[1];
+  assert.deepEqual(Array.from(caseRow.slice(-3)), exportedRanks, 'Export current saved ranks in their original places, and clear superseded ranks.');
 }
 assert.deepEqual(overviewTotal(weightedOverview, methodCaption), ['전체', 14, '12.5%', '—', 1]);
 const emptyOverview = scopedOverview([], { state: { ...unevenScores, cases: [] }, bureau: '샘플' });
@@ -1469,6 +1479,8 @@ assert(exportedWorkbook.filename.includes('전체운영월'));
 const allExportCases = exportedWorkbook.sheets.find(sheet => sheet.name === '출원별 현황').rows;
 assert.equal(allExportCases[0][0], '운영월'); assert.equal(allExportCases.length, 4);
 assert.deepEqual([...new Set(allExportCases.slice(1).map(row => row[0]))], ['2026-11', '2026-12']);
+assert.deepEqual(Array.from(allExportCases[0].slice(-3)), ['1위', '2위', '3위']);
+assert.deepEqual(Array.from(allExportCases.find(row => row[1] === '10-2026-0012345').slice(-3)), [null, null, null], 'A new month’s case has no ranks from the same examiner’s earlier cases.');
 assert.equal(exportedWorkbook.sheets.find(sheet => sheet.name === 'AI 검색 결과 평가').rows[0][0], '운영월');
 // Selected targets show saved results in the side panel without opening a patent window.
 for (const id of [multiMonthState.cases[0].id, 'december-case']) {
@@ -1615,6 +1627,9 @@ singleAiType.rankings.find(ranking => ranking.caseId === detailCase.id).values =
   [parallelClaudeMethods[0].id]: 1, baseline: 2, [parallelClaudeMethods[1].id]: 3, chatgpt: 'excluded',
 };
 assert.deepEqual(reportAiRanks(parallelReportCase(domain.getStatistics(singleAiType, detailCase.monthId))), [null, null], 'Two deliveries of one AI type alone cannot be highlighted as top and bottom AI types.');
+await adminUI.exportAdminStatistics(singleAiType, detailCase.monthId, detailCase.groupId, detailCase.examinerId, '샘플');
+const rankedDeliveries = exportedWorkbook.sheets.find(sheet => sheet.name === '출원별 현황').rows.find(row => row[0] === detailCase.applicationNumber);
+assert.deepEqual(Array.from(rankedDeliveries.slice(-3)), [parallelClaudeMethods[0].name, '선행기술조사 보고서', parallelClaudeMethods[1].name], 'Keep the assignee labels when two deliveries of one AI receive different ranks.');
 await ui.TestExportPersonal(parallelDetailsState, detailCase.monthId, [detailCase], '기획국');
 const parallelLiteratureExport = exportedWorkbook.sheets.find(sheet => sheet.name === '선행기술 목록').rows.slice(1).filter(row => row[2] === sharedClaudeCitation);
 assert.equal(parallelLiteratureExport.length, 2, 'The literature export must retain the same citation from both Claude deliveries.');

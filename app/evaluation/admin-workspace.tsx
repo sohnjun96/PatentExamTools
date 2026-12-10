@@ -780,7 +780,18 @@ export async function exportAdminStatistics(state: EvaluationState, monthId: str
   return exportWorkbook(`AI 선행기술 검색 포털_${bureau ? `${bureau}_` : ''}관리자통계_${allMonths ? '전체운영월' : monthId}.xlsx`, [
     { name: '그룹별 통계', rows: [['그룹', '참여 심사관', '선정 출원', 'AI 입력 완료', '평가 완료', '문헌 수', '평가 완료율'], ...stats.groups.map((row) => [row.name, row.participants, row.cases, row.inputComplete, row.complete, row.documents, percent(row.completionRate)])] },
     { name: '계정별 현황', rows: [['심사과', '이름', '소속 그룹', '담당 AI', '대상 건 선정', 'AI 입력 대상', 'AI 입력 완료', '평가 완료'], ...accountRows.map((row) => [row.division, row.name, row.groupName, row.aiNames, row.cases, row.aiTarget, row.aiCompleted, row.complete])] },
-    { name: '출원별 현황', rows: [[...(allMonths ? ['운영월'] : []), '출원번호', 'CPC', '담당 심사관', '그룹', 'AI 입력 상태', '평가 상태', '선행기술조사 보고서'], ...stats.cases.map((row) => [...(allMonths ? [row.monthId] : []), row.applicationNumber, row.cpc, row.examinerName, row.groupName, row.inputComplete ? '입력 완료' : '대기 중', row.evaluationStatus, row.hasPriorArtReport === true ? '있음' : row.hasPriorArtReport === false ? '없음' : '미기록'])] },
+    {
+      name: '출원별 현황',
+      rows: [
+        [...(allMonths ? ['운영월'] : []), '출원번호', 'CPC', '담당 심사관', '그룹', 'AI 입력 상태', '평가 상태', '선행기술조사 보고서', '1위', '2위', '3위'],
+        ...stats.cases.map(row => [
+          ...(allMonths ? [row.monthId] : []), row.applicationNumber, row.cpc, row.examinerName, row.groupName,
+          row.inputComplete ? '입력 완료' : '대기 중', row.evaluationStatus,
+          row.hasPriorArtReport === true ? '있음' : row.hasPriorArtReport === false ? '없음' : '미기록',
+          ...[1, 2, 3].map(rank => row.comparisons.find(method => method.rank === rank)?.name ?? null),
+        ]),
+      ],
+    },
     { name: '조사 방식별 통계', rows: [['조사 방식', '입력 대상', '입력 완료', '입력 대기', '문헌 수', '평균 점수', '인용률', '1위 횟수'], ...methodStats.map((row) => [row.name, row.target, row.completed, row.pending, row.documents, row.averageScore, percent(row.citationRate), row.firstPlace])] },
     { name: 'AI 검색 결과 평가', rows: [[...(allMonths ? ['운영월'] : []), '출원번호', '담당 심사관', 'AI 담당자', '조사 방식', 'AI 검색 결과', '인용여부', '점수', '평가 상태', '문헌 종류', 'URL', '보고서 (마크다운)'], ...stats.rows.map((row) => [...(allMonths ? [row.monthId] : []), row.applicationNumber, row.examinerName, row.authorName, row.methodName, row.number, row.cited, row.score, row.status, row.documentDetails.kind === 'patent' ? '특허' : row.documentDetails.kind === 'non-patent' ? '비특허문헌' : '기존 문헌', row.url, row.reportMarkdown])] },
     { name: '조회 기준', rows: [['항목', '값'], ['심사국', bureau || '기존 공용 업무'], ['운영월', allMonths ? operationMonthsForScope(state, monthId).map(month => monthLabel(month.id)).join(', ') : monthId], ['그룹', state.groups.find((group) => group.id === groupId)?.name || '전체 그룹'], ['담당 심사관', state.users.find((user) => user.id === examinerId)?.name || '전체 심사관'], ['집계 기준', '선정 확정·공개된 최신 AI 결과의 유효 평가. 초안·취소 출원 제외.'], ['가상 자료 여부', state.isDemo ? '가상 검증 자료' : '운영 자료']] },
