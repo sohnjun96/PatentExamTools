@@ -2,13 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { EvaluationError, visibleState, type EvaluationActor, type EvaluationAction } from '@/app/lib/evaluation';
 import { assertBureauActor, readEvaluationState, mutateEvaluationState } from '@/app/lib/evaluation-store';
 import { parseBureau } from '@/app/lib/bureaus';
+import { canAccessWorkspace, PRIVATE_WORKSPACE_COOKIE } from '@/app/lib/private-workspace';
 
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
 
-function requestedBureau(request: NextRequest) {
+async function requestedBureau(request: NextRequest) {
   if (!request.nextUrl.searchParams.has('bureau')) return undefined;
   const value = parseBureau(request.nextUrl.searchParams.get('bureau'));
   if (!value) throw new EvaluationError('유효한 심사국을 선택해 주세요.');
+  if (!await canAccessWorkspace(value, request.cookies?.get(PRIVATE_WORKSPACE_COOKIE)?.value)) {
+    throw new EvaluationError('평가 업무 공간 비밀번호가 필요합니다. 새로고침 후 비밀번호를 입력해 주세요.', 401);
+  }
   return value;
 }
 
@@ -26,7 +30,7 @@ function failure(error: unknown, operation: 'load' | 'save') {
 
 export async function GET(request: NextRequest) {
   try {
-    const bureau = requestedBureau(request);
+    const bureau = await requestedBureau(request);
     const actor: EvaluationActor = { admin: request.nextUrl.searchParams.get('admin') === '1', userId: request.nextUrl.searchParams.get('userId') ?? undefined };
     const current = await readEvaluationState(bureau);
     assertBureauActor(current.state, actor, bureau);
@@ -36,7 +40,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const bureau = requestedBureau(request);
+    const bureau = await requestedBureau(request);
     // One action publishes a whole selection, result bundle or evaluation in a
     // single compare-and-swap update, so interrupted requests cannot publish rows.
     const raw = await request.text();

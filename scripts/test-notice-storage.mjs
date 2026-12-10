@@ -95,6 +95,7 @@ try {
     '@/app/lib/evaluation': rules,
     '@/app/lib/bureaus': bureauRules,
     '@/app/lib/evaluation-store': store,
+    '@/app/lib/private-workspace': { canAccessWorkspace: async bureau => bureau !== '평가' },
   });
   const request = (query = '', body) => ({ nextUrl: new URL(`http://localhost/api/evaluation${query}`), text: async () => JSON.stringify(body) });
   const anonymousGet = await api.GET(request('?bureau=기획국'));

@@ -1,16 +1,19 @@
 import { notFound } from 'next/navigation';
 import EvaluationWorkspace from '@/app/evaluation/workspace';
-import { parseBureauRoute } from '@/app/lib/bureaus';
+import { parseBureauRoute, PROTECTED_BUREAU } from '@/app/lib/bureaus';
+import PrivateWorkspaceGate from '@/app/components/private-workspace-gate';
 
 type Props = { params: Promise<{ bureau: string }> };
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: Props) {
   const bureau = parseBureauRoute((await params).bureau);
-  return { title: bureau ? `${bureau} AI 검색 결과 평가 | AI 선행기술 검색 포털` : '심사국 확인 | AI 선행기술 검색 포털' };
+  return { title: bureau ? `${bureau} AI 검색 결과 평가 | AI 선행기술 검색 포털` : '심사국 확인 | AI 선행기술 검색 포털',
+    robots: bureau === PROTECTED_BUREAU ? { index: false, follow: false } : undefined };
 }
 
 export default async function BureauPage({ params }: Props) {
   const bureau = parseBureauRoute((await params).bureau);
   if (!bureau) notFound();
-  return <EvaluationWorkspace bureau={bureau} />;
+  return <PrivateWorkspaceGate bureau={bureau}><EvaluationWorkspace bureau={bureau} /></PrivateWorkspaceGate>;
 }

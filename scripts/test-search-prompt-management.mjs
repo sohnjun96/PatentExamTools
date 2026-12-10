@@ -95,7 +95,13 @@ try {
   assert.equal(prompts.standardSearchPromptText(persisted.state), text);
   await assert.rejects(() => store.mutateEvaluationState(before.revision, { admin: true }, action, '기획국'), error => error.status === 409);
   await assert.rejects(() => store.mutateEvaluationState(persisted.revision, {}, action, '기획국'), error => error.status === 403);
-  const api = await loadModule('../app/api/evaluation/route.ts', { 'next/server': { NextResponse: { json: (payload, init) => new Response(JSON.stringify(payload), init) } }, '@/app/lib/evaluation': rules, '@/app/lib/bureaus': bureaus, '@/app/lib/evaluation-store': store });
+  const api = await loadModule('../app/api/evaluation/route.ts', {
+    'next/server': { NextResponse: { json: (payload, init) => new Response(JSON.stringify(payload), init) } },
+    '@/app/lib/evaluation': rules,
+    '@/app/lib/bureaus': bureaus,
+    '@/app/lib/evaluation-store': store,
+    '@/app/lib/private-workspace': { canAccessWorkspace: async bureau => bureau !== '평가' },
+  });
   const request = (query, body) => ({ nextUrl: new URL(`http://localhost/api/evaluation${query}`), text: async () => JSON.stringify(body) });
   const visible = await api.GET(request('?bureau=기획국'));
   assert.equal((await visible.json()).state.standardSearchPrompt.text, text);

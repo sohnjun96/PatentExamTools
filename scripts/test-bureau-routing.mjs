@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { BUREAUS, SAMPLE_BUREAU, parseBureau, parseBureauRoute, bureauPath, evaluationApiUrl } from '../app/lib/bureaus.ts';
+import { BUREAUS, PUBLIC_BUREAUS, SAMPLE_BUREAU, parseBureau, parseBureauRoute, bureauPath, evaluationApiUrl } from '../app/lib/bureaus.ts';
 
 assert.deepEqual(BUREAUS, ['기획국', '융합국', '전기국', '화학국', '기계국', '반도체단', '평가']);
+assert.deepEqual(PUBLIC_BUREAUS, BUREAUS.filter(bureau => bureau !== '평가'));
 for (const bureau of [...BUREAUS, SAMPLE_BUREAU]) {
   assert.equal(parseBureau(bureau), bureau);
   assert.equal(parseBureauRoute(bureau), bureau);

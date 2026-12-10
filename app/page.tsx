@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { BUREAUS, SAMPLE_BUREAU, bureauPath } from './lib/bureaus';
+import { PUBLIC_BUREAUS, SAMPLE_BUREAU, bureauPath } from './lib/bureaus';
 import AppIcon from './components/app-icon';
 import './home.css';
 
@@ -19,7 +19,7 @@ export default function Home() {
         <h1 id="bureau-home-title">심사국 선택</h1>
         <nav aria-labelledby="bureau-home-title">
           <ul className="bureau-home-list">
-            {BUREAUS.map((bureau) => (
+            {PUBLIC_BUREAUS.map((bureau) => (
               <li key={bureau}>
                 <a className="bureau-home-link" href={bureauPath(bureau)}>
                   <span>{bureau}</span>

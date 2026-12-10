@@ -19,7 +19,7 @@ import { currentGroups, personnelOf, listedOperationMonths, preferredOperationMo
 import AdminWorkspace, { ADMIN_NAV, readAdminSection, type AdminSection } from './admin-workspace';
 import { exportWorkbook } from '@/app/lib/export-workbook';
 import { readWorkspaceLocation, saveFailureGuidance, viewForRoles } from '@/app/lib/workspace-location';
-import { BUREAUS, bureauPath, evaluationApiUrl, type Bureau } from '@/app/lib/bureaus';
+import { PUBLIC_BUREAUS, bureauPath, evaluationApiUrl, type Bureau } from '@/app/lib/bureaus';
 import { taskWindowUrl, openTaskWindow, TASK_UPDATE_CHANNEL } from '@/app/lib/task-window';
 import './evaluation.css';
 
@@ -74,7 +74,7 @@ function BureauEntryLinks() {
   return <section className="ev-bureau-entry" aria-labelledby="bureau-entry-heading">
     <h2 id="bureau-entry-heading">소속 국의 평가 업무로 이동</h2>
     <p>심사국을 선택하세요.</p>
-    <div className="ev-bureau-entry-grid">{BUREAUS.map((bureau) => <div className="ev-bureau-entry-card" key={bureau}>
+    <div className="ev-bureau-entry-grid">{PUBLIC_BUREAUS.map((bureau) => <div className="ev-bureau-entry-card" key={bureau}>
       <a className="ev-bureau-entry-name" href={bureauPath(bureau)}>{bureau}<AppIcon name="arrow-right" /></a>
     </div>)}</div>
     <p className="ev-bureau-legacy-note">공용 업무는 아래에서 시작하세요.</p>
