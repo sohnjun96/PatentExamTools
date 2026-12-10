@@ -1,4 +1,4 @@
-export const BUREAUS = ['기획국', '융합국', '전기국', '화학국', '기계국', '반도체단'] as const;
+export const BUREAUS = ['기획국', '융합국', '전기국', '화학국', '기계국', '반도체단', '평가'] as const;
 export const SAMPLE_BUREAU = '샘플';
 export type Bureau = typeof BUREAUS[number] | typeof SAMPLE_BUREAU;
 

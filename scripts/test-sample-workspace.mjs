@@ -78,5 +78,5 @@ try {
   assert.deepEqual(await reloaded.readEvaluationState(bureaus.SAMPLE_BUREAU), editedSample);
   assert.equal((await reloaded.readEvaluationState('전기국')).state.users.length, 0);
   assert.equal(editedSample.state.users.some(user => user.name === '새 심사관'), false);
-  console.log('Sample migration passed: six clean bureaus, complete planning snapshot and report preservation, stale-write rejection, rollback, concurrent initialization, independent edits and no repeated reset.');
+  console.log('Sample migration passed: clean operational workspaces, complete planning snapshot and report preservation, stale-write rejection, rollback, concurrent initialization, independent edits and no repeated reset.');
 } finally { await mf.dispose(); }

@@ -88,7 +88,7 @@ const OperationSchedule = loadModule('app/components/operation-schedule.tsx').de
 for (const prefix of ['simsadesk-workspace-user', 'simsadesk-workspace-admin', 'simsadesk-case:user:2026-10', 'simsadesk-ai-task:user:2026-10', 'simsadesk-ai-filter:user:2026-10']) {
   assert.equal(ui.workspaceSessionKey(prefix), prefix, 'Legacy session keys must remain unchanged.');
   const keys = BUREAUS.map(bureau => ui.workspaceSessionKey(prefix, bureau));
-  assert.equal(new Set(keys).size, 6, 'Each bureau must have its own session storage key.');
+  assert.equal(new Set(keys).size, BUREAUS.length, 'Each bureau must have its own session storage key.');
   for (const key of keys) { assert(key.startsWith(prefix)); assert.notEqual(key, prefix); }
 }
 assert.equal(ui.readScopedWorkspaceLocation(null, true, '기획국').view, 'settings');

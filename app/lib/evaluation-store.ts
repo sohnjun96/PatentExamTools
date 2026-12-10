@@ -123,7 +123,7 @@ export async function readEvaluationState(bureau?: Bureau) {
     const legacyId = `bureau:${bureau === SAMPLE_BUREAU ? '기획국' : bureau}`;
     const legacy = await db.prepare('SELECT revision, payload_json FROM evaluation_workspace WHERE id = ?')
       .bind(legacyId).first<{ revision: number; payload_json: string }>();
-    // Only /샘플 inherits the planning bureau. All six operational bureaus
+    // Only /샘플 inherits the planning bureau. All operational workspaces
     // start clean, even when the older shared main row still contains records.
     const state = bureau === SAMPLE_BUREAU
       ? demoForBureau(legacy

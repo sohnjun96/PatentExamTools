@@ -115,7 +115,7 @@ try {
   assert.equal((await store.readEvaluationState('기획국')).state.notice, null);
   assert.equal((await store.readEvaluationState('융합국')).state.notice.markdown, '융합국 새 공지');
   assert.deepEqual((await store.readEvaluationState()).state.notice, saved.notice, 'Bureau edits must leave the shared workspace unchanged.');
-  console.log('Notices: admin validation, legacy compatibility, public visibility, clearing, retired-action rejection, D1 persistence/reload, six-bureau isolation, CAS conflicts and API scope verified.');
+  console.log('Notices: admin validation, legacy compatibility, public visibility, clearing, retired-action rejection, D1 persistence/reload, bureau isolation, CAS conflicts and API scope verified.');
 } finally {
   await mf.dispose();
 }
